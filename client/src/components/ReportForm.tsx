@@ -1,27 +1,39 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, Check, LoaderCircle, PackagePlus } from 'lucide-react';
+import { ArrowUpRight, Check, LoaderCircle, PackagePlus, Pencil } from 'lucide-react';
 import { z } from 'zod';
-import type { ReportInput, ReportType } from '../api/reports';
+import type { Report, ReportInput, ReportType } from '../api/reports';
 
 const formSchema = z.object({
   itemName: z.string().trim().min(2, 'Add at least 2 characters.').max(100, 'Keep the name under 100 characters.'),
   reportType: z.enum(['lost', 'found']),
   location: z.string().trim().min(2, 'Add at least 2 characters.').max(120, 'Keep the location under 120 characters.'),
-  date: z.string().min(1, 'Choose the date it was lost or found.').refine((value) => value <= new Date().toISOString().slice(0, 10), 'Date cannot be in the future.'),
+  date: z.string()
+    .min(1, 'Choose when it was lost or found.')
+    .refine((value) => !Number.isNaN(new Date(value).getTime()), 'Choose a valid date and time.')
+    .refine((value) => new Date(value).getTime() <= Date.now(), 'Date and time cannot be in the future.'),
   description: z.string().trim().min(5, 'Add a little more detail (at least 5 characters).').max(500, 'Keep the description under 500 characters.'),
 });
 
 type FieldErrors = Partial<Record<keyof ReportInput, string>>;
-type Props = { onSubmit: (input: ReportInput) => Promise<void> };
+type Props = {
+  initialReport?: Report | null;
+  onSubmit: (input: ReportInput, reportId?: string) => Promise<void>;
+  onCancel?: () => void;
+};
 
-export default function ReportForm({ onSubmit }: Props) {
-  const [values, setValues] = useState<ReportInput>({
-    itemName: '',
-    reportType: 'lost',
-    location: '',
-    date: new Date().toISOString().slice(0, 10),
-    description: '',
-  });
+function toLocalDateTime(value: string | Date = new Date()) {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function emptyValues(): ReportInput {
+  return { itemName: '', reportType: 'lost', location: '', date: toLocalDateTime(), description: '' };
+}
+
+export default function ReportForm({ initialReport, onSubmit, onCancel }: Props) {
+  const [values, setValues] = useState<ReportInput>(() => initialReport
+    ? { ...initialReport, date: toLocalDateTime(initialReport.date) }
+    : emptyValues());
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -43,11 +55,11 @@ export default function ReportForm({ onSubmit }: Props) {
     setSubmitting(true);
     setSubmitError('');
     try {
-      await onSubmit(result.data);
-      setValues({ itemName: '', reportType: 'lost', location: '', date: new Date().toISOString().slice(0, 10), description: '' });
+      await onSubmit(result.data, initialReport?._id);
+      setValues(emptyValues());
       setErrors({});
     } catch (cause) {
-      setSubmitError(cause instanceof Error ? cause.message : 'Could not post your report.');
+      setSubmitError(cause instanceof Error ? cause.message : 'Could not save your report.');
     } finally {
       setSubmitting(false);
     }
@@ -56,8 +68,8 @@ export default function ReportForm({ onSubmit }: Props) {
   return (
     <section className="form-panel" aria-labelledby="form-title">
       <div className="panel-heading">
-        <div className="icon-tile"><PackagePlus size={19} strokeWidth={1.8} /></div>
-        <div><p className="eyebrow">Help your campus</p><h2 id="form-title">Post a report</h2></div>
+        <div className="icon-tile">{initialReport ? <Pencil size={18} strokeWidth={1.8} /> : <PackagePlus size={19} strokeWidth={1.8} />}</div>
+        <div><p className="eyebrow">{initialReport ? 'Update report details' : 'Help your campus'}</p><h2 id="form-title">{initialReport ? 'Edit report' : 'Post a report'}</h2></div>
       </div>
       <form className="report-form" onSubmit={submit} noValidate>
         <fieldset className="type-picker">
@@ -81,8 +93,8 @@ export default function ReportForm({ onSubmit }: Props) {
             {errors.location && <small className="field-error">{errors.location}</small>}
           </label>
           <label className="field">
-            <span>When?</span>
-            <input type="date" value={values.date} max={new Date().toISOString().slice(0, 10)} onChange={(event) => update('date', event.target.value)} aria-invalid={Boolean(errors.date)} />
+            <span>Date and time</span>
+            <input type="datetime-local" value={values.date} max={toLocalDateTime()} onChange={(event) => update('date', event.target.value)} aria-invalid={Boolean(errors.date)} />
             {errors.date && <small className="field-error">{errors.date}</small>}
           </label>
         </div>
@@ -93,8 +105,11 @@ export default function ReportForm({ onSubmit }: Props) {
           <small className="character-count">{values.description.length}/500</small>
         </label>
         <button className="submit-button" type="submit" disabled={submitting}>
-          {submitting ? <><LoaderCircle size={16} className="spin" /> Posting…</> : <>Post to the board <ArrowUpRight size={17} /></>}
+          {submitting
+            ? <><LoaderCircle size={16} className="spin" /> {initialReport ? 'Updating…' : 'Posting…'}</>
+            : <>{initialReport ? 'Save changes' : 'Post to the board'} <ArrowUpRight size={17} /></>}
         </button>
+        {initialReport && <button className="form-cancel-button" type="button" onClick={onCancel} disabled={submitting}>Cancel editing</button>}
         {submitError && <p className="field-error" role="alert">{submitError}</p>}
       </form>
       <p className="privacy-note"><span className="privacy-dot" /> Your report is visible to the campus community</p>

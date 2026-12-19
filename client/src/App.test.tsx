@@ -6,13 +6,15 @@ vi.mock('./api/reports', () => ({
   isDemoMode: false,
   listReports: vi.fn(),
   createReport: vi.fn(),
+  updateReport: vi.fn(),
   deleteReport: vi.fn(),
 }));
 
-import { createReport, deleteReport, listReports } from './api/reports';
+import { createReport, deleteReport, listReports, updateReport } from './api/reports';
 
 const mockedList = vi.mocked(listReports);
 const mockedCreate = vi.mocked(createReport);
+const mockedUpdate = vi.mocked(updateReport);
 const mockedDelete = vi.mocked(deleteReport);
 afterEach(cleanup);
 const report = {
@@ -59,5 +61,26 @@ describe('Campus Lost & Found app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post to the board' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save report.');
     expect(screen.getByLabelText('Item name')).toHaveValue('Lost key');
+  });
+
+  it('loads a report into the form and saves edits', async () => {
+    const updated = { ...report, location: 'North library', updatedAt: '2026-12-19T10:00:00.000Z' };
+    mockedUpdate.mockResolvedValue(updated);
+    mockedList.mockResolvedValueOnce([report]).mockResolvedValue([updated]);
+    render(<App />);
+    expect(await screen.findByText('Blue water bottle')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Blue water bottle' }));
+    expect(screen.getByRole('heading', { name: 'Edit report' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Item name')).toHaveValue('Blue water bottle');
+    fireEvent.change(screen.getByLabelText('Where?'), { target: { value: 'North library' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Your report has been updated.')).toBeInTheDocument();
+    expect(mockedUpdate).toHaveBeenCalledWith('abc123', expect.objectContaining({
+      location: 'North library',
+      date: expect.any(String),
+    }));
+    expect(await screen.findByText('North library')).toBeInTheDocument();
   });
 });

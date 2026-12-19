@@ -1,0 +1,7 @@
+.card-actions{display:flex;align-items:center;gap:3px}
+.edit-button{border:0;background:transparent;color:#81877c;padding:5px;display:grid;place-items:center;border-radius:3px;cursor:pointer;transition:color .15s,background .15s}
+.edit-button:hover{background:#e8eee5;color:#45644a}
+.updated-label{font-size:8px;color:#8a8b82;margin:8px 0 0}
+.form-cancel-button{min-height:36px;border:1px solid #dfddd5;background:transparent;color:#5e615a;border-radius:3px;font-size:10px;font-weight:600;cursor:pointer}
+.form-cancel-button:hover{background:#f1efe8}
+.form-cancel-button:disabled{opacity:.65;cursor:wait}

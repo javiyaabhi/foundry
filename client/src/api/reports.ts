@@ -1,4 +1,4 @@
-import { createDemoReport, deleteDemoReport, listDemoReports } from './demoReports';
+import { createDemoReport, deleteDemoReport, listDemoReports, updateDemoReport } from './demoReports';
 
 export type ReportType = 'lost' | 'found';
 export const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
@@ -20,6 +20,12 @@ export interface ReportInput {
   location: string;
   date: string;
   description: string;
+}
+
+function serializeReportInput(input: ReportInput): ReportInput {
+  const date = new Date(input.date);
+  if (Number.isNaN(date.getTime())) throw new Error('Choose a valid date and time.');
+  return { ...input, date: date.toISOString() };
 }
 
 interface ApiError {
@@ -50,10 +56,20 @@ export function listReports(search: string, type: 'all' | ReportType): Promise<R
 }
 
 export function createReport(input: ReportInput): Promise<Report> {
-  if (isDemoMode) return Promise.resolve(createDemoReport(input));
+  const serializedInput = serializeReportInput(input);
+  if (isDemoMode) return Promise.resolve(createDemoReport(serializedInput));
   return request<Report>('/api/v1/reports', {
     method: 'POST',
-    body: JSON.stringify(input),
+    body: JSON.stringify(serializedInput),
+  });
+}
+
+export function updateReport(id: string, input: ReportInput): Promise<Report> {
+  const serializedInput = serializeReportInput(input);
+  if (isDemoMode) return Promise.resolve(updateDemoReport(id, serializedInput));
+  return request<Report>(`/api/v1/reports/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(serializedInput),
   });
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, MapPin, Search, Trash2 } from 'lucide-react';
+import { CalendarDays, MapPin, Pencil, Search, Trash2 } from 'lucide-react';
 import type { Report, ReportType } from '../api/reports';
 
 type Props = {
@@ -12,14 +12,25 @@ type Props = {
   onSearch: (value: string) => void;
   onType: (value: 'all' | ReportType) => void;
   onView: (value: 'cards' | 'table') => void;
+  onEdit: (report: Report) => void;
   onDelete: (report: Report) => void;
 };
 
-function formattedDate(value: string) {
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${value.slice(0, 10)}T12:00:00`));
+function formattedDateTime(value: string) {
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(value));
 }
 
-export default function ReportList({ reports, loading, error, search, type, view, onSearch, onType, onView, onDelete }: Props) {
+function wasUpdated(report: Report) {
+  return new Date(report.updatedAt).getTime() > new Date(report.createdAt).getTime();
+}
+
+export default function ReportList({ reports, loading, error, search, type, view, onSearch, onType, onView, onEdit, onDelete }: Props) {
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
@@ -69,21 +80,23 @@ export default function ReportList({ reports, loading, error, search, type, view
       ) : view === 'cards' ? (
         <div className="report-grid">
           {reports.map((report) => <article className={`report-card ${report.reportType}`} key={report._id}>
-            <div className="card-topline"><span className={`status-badge ${report.reportType}`}><i />{report.reportType === 'lost' ? 'Lost item' : 'Found item'}</span><button className="delete-button" onClick={() => onDelete(report)} aria-label={`Delete ${report.itemName}`} title="Remove report"><Trash2 size={16} /></button></div>
+            <div className="card-topline"><span className={`status-badge ${report.reportType}`}><i />{report.reportType === 'lost' ? 'Lost item' : 'Found item'}</span><div className="card-actions"><button className="edit-button" onClick={() => onEdit(report)} aria-label={`Edit ${report.itemName}`} title="Edit report"><Pencil size={15} /></button><button className="delete-button" onClick={() => onDelete(report)} aria-label={`Delete ${report.itemName}`} title="Remove report"><Trash2 size={16} /></button></div></div>
             <h3>{report.itemName}</h3>
             <p className="card-description">{report.description}</p>
-            <div className="card-meta"><span><MapPin size={14} />{report.location}</span><span><CalendarDays size={14} />{formattedDate(report.date)}</span></div>
+            <div className="card-meta"><span><MapPin size={14} />{report.location}</span><span><CalendarDays size={14} />{formattedDateTime(report.date)}</span></div>
+            {wasUpdated(report) && <p className="updated-label">Updated {formattedDateTime(report.updatedAt)}</p>}
           </article>)}
         </div>
       ) : (
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Item</th><th>Status</th><th>Location</th><th>Date</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th>Item</th><th>Status</th><th>Location</th><th>Date &amp; time</th><th>Last updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{reports.map((report) => <tr key={report._id}>
               <td><strong>{report.itemName}</strong><small>{report.description}</small></td>
               <td><span className={`status-badge ${report.reportType}`}><i />{report.reportType === 'lost' ? 'Lost' : 'Found'}</span></td>
-              <td>{report.location}</td><td>{formattedDate(report.date)}</td>
-              <td><button className="delete-button" onClick={() => onDelete(report)} aria-label={`Delete ${report.itemName}`} title="Remove report"><Trash2 size={16} /></button></td>
+              <td>{report.location}</td><td>{formattedDateTime(report.date)}</td>
+              <td>{wasUpdated(report) ? formattedDateTime(report.updatedAt) : '—'}</td>
+              <td><div className="card-actions"><button className="edit-button" onClick={() => onEdit(report)} aria-label={`Edit ${report.itemName}`} title="Edit report"><Pencil size={15} /></button><button className="delete-button" onClick={() => onDelete(report)} aria-label={`Delete ${report.itemName}`} title="Remove report"><Trash2 size={16} /></button></div></td>
             </tr>)}</tbody>
           </table>
         </div>

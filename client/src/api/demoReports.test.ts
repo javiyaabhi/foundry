@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDemoReport, deleteDemoReport, listDemoReports } from './demoReports';
+import { createDemoReport, deleteDemoReport, listDemoReports, updateDemoReport } from './demoReports';
 
 describe('demo reports', () => {
   it('starts with 15 reports and supports search and type filters', () => {
@@ -21,5 +21,21 @@ describe('demo reports', () => {
     deleteDemoReport(report._id);
     expect(listDemoReports('Demo test item', 'all')).toHaveLength(0);
     expect(listDemoReports('', 'all')).toHaveLength(15);
+  });
+
+  it('updates report details and the update timestamp', () => {
+    const original = listDemoReports('', 'all')[0];
+    const updated = updateDemoReport(original._id, {
+      itemName: 'Updated demo item',
+      reportType: original.reportType,
+      location: 'Updated location',
+      date: new Date(Date.now() - 60_000).toISOString(),
+      description: 'Updated description for this sample report.',
+    });
+
+    expect(updated.itemName).toBe('Updated demo item');
+    expect(updated.location).toBe('Updated location');
+    expect(new Date(updated.updatedAt).getTime()).toBeGreaterThanOrEqual(new Date(original.updatedAt).getTime());
+    expect(listDemoReports('Updated demo item', 'all')).toHaveLength(1);
   });
 });

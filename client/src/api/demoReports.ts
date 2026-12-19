@@ -33,7 +33,7 @@ let reports: Report[] = sampleReports.map((sample, index) => {
     itemName: sample.itemName,
     reportType: sample.reportType,
     location: sample.location,
-    date: createdAt.slice(0, 10),
+    date: daysAgo(sample.daysAgo).toISOString(),
     description: sample.description,
     createdAt,
     updatedAt: createdAt,
@@ -59,6 +59,19 @@ export function createDemoReport(input: ReportInput): Report {
   };
   reports = [report, ...reports];
   return { ...report };
+}
+
+export function updateDemoReport(id: string, input: ReportInput): Report {
+  const reportIndex = reports.findIndex((report) => report._id === id);
+  if (reportIndex === -1) throw new Error('Report not found.');
+  const updated: Report = {
+    ...reports[reportIndex],
+    ...input,
+    date: new Date(input.date).toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  reports = reports.map((report, index) => index === reportIndex ? updated : report);
+  return { ...updated };
 }
 
 export function deleteDemoReport(id: string): void {

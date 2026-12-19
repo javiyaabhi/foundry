@@ -43,6 +43,26 @@ describe('reports API', () => {
     expect(response.body._id).toBeTruthy();
   });
 
+  it('updates a report and refreshes updatedAt', async () => {
+    const report = await Report.create(validReport);
+    const oldUpdatedAt = new Date('2020-01-01T00:00:00.000Z');
+    await Report.collection.updateOne({ _id: report._id }, { $set: { updatedAt: oldUpdatedAt } });
+
+    const response = await request(app)
+      .put(`/api/v1/reports/${report.id}`)
+      .send({ ...validReport, itemName: 'Updated water bottle' })
+      .expect(200);
+
+    expect(response.body.itemName).toBe('Updated water bottle');
+    expect(new Date(response.body.updatedAt).getTime()).toBeGreaterThan(oldUpdatedAt.getTime());
+    expect((await Report.findById(report.id)).itemName).toBe('Updated water bottle');
+  });
+
+  it('rejects invalid update IDs and missing reports', async () => {
+    await request(app).put('/api/v1/reports/not-an-id').send(validReport).expect(400);
+    await request(app).put(`/api/v1/reports/${new mongoose.Types.ObjectId().toString()}`).send(validReport).expect(404);
+  });
+
   it('rejects invalid input and a future date', async () => {
     await request(app).post('/api/v1/reports').send({ ...validReport, itemName: 'x' }).expect(400);
     await request(app).post('/api/v1/reports').send({ ...validReport, date: '2999-01-01' }).expect(400);
@@ -72,6 +92,6 @@ describe('reports API', () => {
     const report = await Report.create(validReport);
     await request(app).delete(`/api/v1/reports/${report.id}`).expect(200);
     await request(app).delete('/api/v1/reports/not-an-id').expect(400);
-    await request(app).delete(`/${new mongoose.Types.ObjectId().toString()}`).expect(404);
+    await request(app).delete(`/api/v1/reports/${new mongoose.Types.ObjectId().toString()}`).expect(404);
   });
 });

@@ -15,6 +15,11 @@ test('post, search, change view, and remove a report', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Found stainless bottle' })).toBeVisible();
   await page.getByRole('button', { name: 'Table', exact: true }).click();
   await expect(page.getByRole('table')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit Found stainless bottle' }).click();
+  await page.getByLabel('Where?').fill('Main library');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Your report has been updated.')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Found stainless bottle/ })).toContainText('Main library');
   await page.getByRole('button', { name: 'Delete Found stainless bottle' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: /Remove report/ }).click();

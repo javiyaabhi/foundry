@@ -5,6 +5,10 @@ export async function createReport(input) {
   return Report.create(input);
 }
 
+export async function updateReport(id, input) {
+  return Report.findByIdAndUpdate(id, input, { new: true, runValidators: true }).lean();
+}
+
 export async function listReports({ search = '', type } = {}) {
   const filter = {};
   if (search) filter.itemName = { $regex: escapeRegex(search), $options: 'i' };

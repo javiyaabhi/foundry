@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CircleHelp, Compass, Heart, LoaderCircle, Search, X } from 'lucide-react';
 import { isDemoMode, type Report, type ReportInput, type ReportType } from './api/reports';
-import { createReport, deleteReport, listReports } from './api/reports';
+import { createReport, deleteReport, listReports, updateReport } from './api/reports';
 import ReportForm from './components/ReportForm';
 import ReportList from './components/ReportList';
 import './demo.css';
+import './report-actions.css';
 
 type Toast = { id: number; message: string; kind: 'success' | 'error' };
 
@@ -20,6 +21,7 @@ export default function App() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [confirming, setConfirming] = useState<Report | null>(null);
+  const [editingReport, setEditingReport] = useState<Report | null>(null);
   const toastId = useRef(0);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const deletingRef = useRef(deleting);
@@ -37,6 +39,10 @@ export default function App() {
   }, [search]);
 
   useEffect(() => {
+    if (editingReport) document.getElementById('post-report')?.scrollIntoView?.({ block: 'start' });
+  }, [editingReport]);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     listReports(debouncedSearch, type)
@@ -46,10 +52,17 @@ export default function App() {
     return () => { active = false; };
   }, [debouncedSearch, type, refresh]);
 
-  async function submitReport(input: ReportInput) {
+  async function submitReport(input: ReportInput, reportId?: string) {
     try {
-      await createReport(input);
-      notify('Your report is on the board. Thanks for helping!');
+      if (reportId) {
+        const updated = await updateReport(reportId, input);
+        setReports((current) => current.map((report) => report._id === reportId ? updated : report));
+        notify('Your report has been updated.');
+        setEditingReport(null);
+      } else {
+        await createReport(input);
+        notify('Your report is on the board. Thanks for helping!');
+      }
       setSearch('');
       setDebouncedSearch('');
       setType('all');
@@ -58,6 +71,10 @@ export default function App() {
       notify(cause instanceof Error ? cause.message : 'Could not post your report.', 'error');
       throw cause;
     }
+  }
+
+  function startEditing(report: Report) {
+    setEditingReport(report);
   }
 
   async function removeReport() {
@@ -130,8 +147,8 @@ export default function App() {
         </section>
 
         <section className="content-layout" id="board">
-          <div className="board-column">{isDemoMode && <p className="demo-notice">Demo board · Sample reports · Changes reset when you refresh</p>}<ReportList reports={reports} loading={loading} error={error} search={search} type={type} view={view} onSearch={setSearch} onType={setType} onView={setView} onDelete={setConfirming} /></div>
-          <aside className="sidebar" id="post-report"><ReportForm onSubmit={submitReport} />
+          <div className="board-column">{isDemoMode && <p className="demo-notice">Demo board · Sample reports · Changes reset when you refresh</p>}<ReportList reports={reports} loading={loading} error={error} search={search} type={type} view={view} onSearch={setSearch} onType={setType} onView={setView} onEdit={startEditing} onDelete={setConfirming} /></div>
+          <aside className="sidebar" id="post-report"><ReportForm key={editingReport?._id ?? 'new'} initialReport={editingReport} onSubmit={submitReport} onCancel={() => setEditingReport(null)} />
             <div className="sidebar-tip"><div className="tip-icon"><CircleHelp size={17} /></div><div><strong>A small tip</strong><p>A specific location and a few details make all the difference. Keep personal contact info private.</p></div></div>
             <div className="sidebar-note"><span>Made with care</span><span>for the campus community <Heart size={12} fill="currentColor" /></span></div>
           </aside>
