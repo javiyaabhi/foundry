@@ -1,0 +1,12 @@
+node_modules/
+client/dist/
+*.tsbuildinfo
+server/coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+!client/.env.demo
+npm-debug.log*
+.DS_Store
