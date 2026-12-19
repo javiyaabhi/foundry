@@ -28,6 +28,7 @@ const validReport = {
   location: 'Main library',
   date: '2025-02-01',
   description: 'Blue steel bottle with a sticker.',
+  contactPhone: '+15551234567',
 };
 
 describe('reports API', () => {
@@ -40,6 +41,7 @@ describe('reports API', () => {
   it('creates a validated report', async () => {
     const response = await request(app).post('/api/v1/reports').send(validReport).expect(201);
     expect(response.body.itemName).toBe(validReport.itemName);
+    expect(response.body.contactPhone).toBe(validReport.contactPhone);
     expect(response.body._id).toBeTruthy();
   });
 
@@ -66,18 +68,42 @@ describe('reports API', () => {
   it('rejects invalid input and a future date', async () => {
     await request(app).post('/api/v1/reports').send({ ...validReport, itemName: 'x' }).expect(400);
     await request(app).post('/api/v1/reports').send({ ...validReport, date: '2999-01-01' }).expect(400);
+    await request(app).post('/api/v1/reports').send({ ...validReport, contactPhone: 'not a phone' }).expect(400);
   });
 
   it('lists newest first and safely searches regex characters', async () => {
     await Report.create([
       { ...validReport, createdAt: new Date('2025-02-01T10:00:00.000Z') },
-      { ...validReport, itemName: 'C++ charger', date: '2025-02-02', createdAt: new Date('2025-02-02T10:00:00.000Z') },
+      {
+        ...validReport,
+        itemName: 'C++ charger',
+        location: 'Engineering lab',
+        description: 'Charger cable in a protective case.',
+        contactPhone: undefined,
+        date: '2025-02-02',
+        createdAt: new Date('2025-02-02T10:00:00.000Z'),
+      },
     ]);
     const all = await request(app).get('/api/v1/reports').expect(200);
     expect(all.body).toHaveLength(2);
     expect(all.body[0].itemName).toBe('C++ charger');
     const searched = await request(app).get('/api/v1/reports?search=C%2B%2B').expect(200);
     expect(searched.body.map((item) => item.itemName)).toEqual(['C++ charger']);
+    const descriptionSearch = await request(app).get('/api/v1/reports?search=sticker').expect(200);
+    expect(descriptionSearch.body.map((item) => item.itemName)).toEqual(['Blue water bottle']);
+    const locationSearch = await request(app).get('/api/v1/reports?search=library').expect(200);
+    expect(locationSearch.body.map((item) => item.itemName)).toEqual(['Blue water bottle']);
+    const phoneSearch = await request(app).get('/api/v1/reports?search=%2B15551234567').expect(200);
+    expect(phoneSearch.body.map((item) => item.itemName)).toEqual(['Blue water bottle']);
+    const dateSearch = await request(app).get('/api/v1/reports?search=2025-02-01').expect(200);
+    expect(dateSearch.body.map((item) => item.itemName)).toEqual(['Blue water bottle']);
+    const dateRange = await request(app).get('/api/v1/reports')
+      .query({ from: '2025-02-01T00:00:00.000Z', to: '2025-02-01T23:59:59.999Z' })
+      .expect(200);
+    expect(dateRange.body.map((item) => item.itemName)).toEqual(['Blue water bottle']);
+    await request(app).get('/api/v1/reports')
+      .query({ from: '2025-02-02T00:00:00.000Z', to: '2025-02-01T00:00:00.000Z' })
+      .expect(400);
   });
 
   it('filters by report type', async () => {

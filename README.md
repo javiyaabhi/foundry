@@ -24,7 +24,7 @@ A campus lost-and-found board built with React, Vite, Express, and MongoDB. Expr
 
    The API runs on `http://localhost:5000`; Vite runs on `http://localhost:5173` and proxies API requests to Express.
 
-Reports include the date and time they were lost or found. Use the edit control on a card or table row to update a report; MongoDB refreshes its `updatedAt` timestamp.
+Reports include the date and time they were lost or found. Search matches item names, descriptions, locations, and typed ISO dates (`YYYY-MM-DD` or `YYYY-MM`); the From/To controls filter a date range. An optional phone number appears publicly as a call link. Use the edit control on a card or table row to update a report; MongoDB refreshes its `updatedAt` timestamp.
 
 ### Try the frontend without MongoDB
 
@@ -34,7 +34,7 @@ Run the demo mode to use 15 built-in sample reports without starting the API:
 npm run dev:demo
 ```
 
-In demo mode you can search, filter, submit, edit, and remove reports. Changes are held in browser memory and reset on refresh; they are not saved to MongoDB.
+In demo mode you can search, filter, submit, edit, and remove reports. Changes are held in browser memory and reset on refresh; they are not saved to MongoDB. Sample phone numbers are fictional and do not reach real people.
 
 ## Build and test
 

@@ -10,6 +10,7 @@ export interface Report {
   location: string;
   date: string;
   description: string;
+  contactPhone?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -20,12 +21,13 @@ export interface ReportInput {
   location: string;
   date: string;
   description: string;
+  contactPhone?: string;
 }
 
 function serializeReportInput(input: ReportInput): ReportInput {
   const date = new Date(input.date);
   if (Number.isNaN(date.getTime())) throw new Error('Choose a valid date and time.');
-  return { ...input, date: date.toISOString() };
+  return { ...input, date: date.toISOString(), contactPhone: input.contactPhone?.trim() || undefined };
 }
 
 interface ApiError {
@@ -46,11 +48,18 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export function listReports(search: string, type: 'all' | ReportType): Promise<Report[]> {
-  if (isDemoMode) return Promise.resolve(listDemoReports(search, type));
+export function listReports(search: string, type: 'all' | ReportType, from?: string, to?: string): Promise<Report[]> {
+  const fromDate = from ? new Date(`${from}T00:00:00`).toISOString() : undefined;
+  const toDate = to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined;
+  if (isDemoMode) return Promise.resolve(listDemoReports(search, type, fromDate, toDate));
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
   if (type !== 'all') params.set('type', type);
+  if (fromDate) params.set('from', fromDate);
+  if (toDate) params.set('to', toDate);
+  if (/^\d{4}-\d{2}(?:-\d{2})?$/.test(search.trim())) {
+    params.set('tzOffset', String(new Date().getTimezoneOffset()));
+  }
   const query = params.toString();
   return request<Report[]>(`/api/v1/reports${query ? `?${query}` : ''}`);
 }

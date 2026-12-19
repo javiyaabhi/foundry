@@ -5,7 +5,16 @@ describe('demo reports', () => {
   it('starts with 15 reports and supports search and type filters', () => {
     expect(listDemoReports('', 'all')).toHaveLength(15);
     expect(listDemoReports('water bottle', 'all').map((report) => report.itemName)).toEqual(['Blue water bottle']);
+    expect(listDemoReports('mountain sticker', 'all').map((report) => report.itemName)).toEqual(['Blue water bottle']);
+    expect(listDemoReports('Main Library', 'all').map((report) => report.itemName)).toEqual(['Blue water bottle']);
+    expect(listDemoReports('+1 202-555-0140', 'all')).toHaveLength(1);
     expect(listDemoReports('', 'found').every((report) => report.reportType === 'found')).toBe(true);
+    const reportDate = listDemoReports('', 'all')[0].date;
+    expect(listDemoReports('', 'all', reportDate, reportDate).map((report) => report.itemName)).toContain('Blue water bottle');
+    const localDate = new Date(reportDate);
+    const typedDate = `${localDate.getFullYear()}-${String(localDate.getMonth() + 1).padStart(2, '0')}-${String(localDate.getDate()).padStart(2, '0')}`;
+    expect(listDemoReports(typedDate, 'all').map((report) => report.itemName)).toContain('Blue water bottle');
+    expect(listDemoReports('', 'all').find((item) => item.reportType === 'found')?.contactPhone).toBeTruthy();
   });
 
   it('adds and removes reports in the demo session', () => {

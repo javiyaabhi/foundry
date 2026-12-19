@@ -14,6 +14,8 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [type, setType] = useState<'all' | ReportType>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [view, setView] = useState<'cards' | 'table'>('cards');
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
@@ -45,12 +47,12 @@ export default function App() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    listReports(debouncedSearch, type)
+    listReports(debouncedSearch, type, dateFrom, dateTo)
       .then((data) => { if (active) { setReports(data); setError(''); } })
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load reports.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [debouncedSearch, type, refresh]);
+  }, [debouncedSearch, type, dateFrom, dateTo, refresh]);
 
   async function submitReport(input: ReportInput, reportId?: string) {
     try {
@@ -66,6 +68,8 @@ export default function App() {
       setSearch('');
       setDebouncedSearch('');
       setType('all');
+      setDateFrom('');
+      setDateTo('');
       setRefresh((current) => current + 1);
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : 'Could not post your report.', 'error');
@@ -147,7 +151,7 @@ export default function App() {
         </section>
 
         <section className="content-layout" id="board">
-          <div className="board-column">{isDemoMode && <p className="demo-notice">Demo board · Sample reports · Changes reset when you refresh</p>}<ReportList reports={reports} loading={loading} error={error} search={search} type={type} view={view} onSearch={setSearch} onType={setType} onView={setView} onEdit={startEditing} onDelete={setConfirming} /></div>
+          <div className="board-column">{isDemoMode && <p className="demo-notice">Demo board · Sample reports · Changes reset when you refresh</p>}<ReportList reports={reports} loading={loading} error={error} search={search} type={type} dateFrom={dateFrom} dateTo={dateTo} view={view} onSearch={setSearch} onType={setType} onDateFrom={setDateFrom} onDateTo={setDateTo} onView={setView} onEdit={startEditing} onDelete={setConfirming} /></div>
           <aside className="sidebar" id="post-report"><ReportForm key={editingReport?._id ?? 'new'} initialReport={editingReport} onSubmit={submitReport} onCancel={() => setEditingReport(null)} />
             <div className="sidebar-tip"><div className="tip-icon"><CircleHelp size={17} /></div><div><strong>A small tip</strong><p>A specific location and a few details make all the difference. Keep personal contact info private.</p></div></div>
             <div className="sidebar-note"><span>Made with care</span><span>for the campus community <Heart size={12} fill="currentColor" /></span></div>

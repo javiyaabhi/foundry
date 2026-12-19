@@ -1,18 +1,17 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { createReport, listReports, removeReport, updateReport } from '../services/reportService.js';
-import { createReportSchema } from '../validators/report.js';
+import { createReportSchema, listReportsQuerySchema } from '../validators/report.js';
 
 const router = Router();
 
 router.get('/', async (req, res, next) => {
   try {
-    const search = typeof req.query.search === 'string' ? req.query.search.slice(0, 100) : '';
-    const type = req.query.type;
-    if (type !== undefined && !['lost', 'found'].includes(type)) {
-      return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Type must be lost or found.' } });
+    const query = listReportsQuerySchema.parse(req.query);
+    if (query.from && query.to && new Date(query.from) > new Date(query.to)) {
+      return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'From date must be before To date.' } });
     }
-    const reports = await listReports({ search, type });
+    const reports = await listReports(query);
     return res.json(reports);
   } catch (error) {
     return next(error);

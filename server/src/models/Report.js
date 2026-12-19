@@ -6,6 +6,7 @@ const reportSchema = new mongoose.Schema({
   location: { type: String, required: true, trim: true, minlength: 2, maxlength: 120 },
   date: { type: Date, required: true, validate: { validator: (value) => value <= new Date(), message: 'Date cannot be in the future.' } },
   description: { type: String, required: true, trim: true, minlength: 5, maxlength: 500 },
+  contactPhone: { type: String, trim: true, maxlength: 25 },
 }, { timestamps: true, versionKey: false });
 
 reportSchema.index({ itemName: 1 });

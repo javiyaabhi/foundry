@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, MapPin, Pencil, Search, Trash2 } from 'lucide-react';
+import { CalendarDays, MapPin, Pencil, Phone, Search, Trash2 } from 'lucide-react';
 import type { Report, ReportType } from '../api/reports';
 
 type Props = {
@@ -8,9 +8,13 @@ type Props = {
   error: string;
   search: string;
   type: 'all' | ReportType;
+  dateFrom: string;
+  dateTo: string;
   view: 'cards' | 'table';
   onSearch: (value: string) => void;
   onType: (value: 'all' | ReportType) => void;
+  onDateFrom: (value: string) => void;
+  onDateTo: (value: string) => void;
   onView: (value: 'cards' | 'table') => void;
   onEdit: (report: Report) => void;
   onDelete: (report: Report) => void;
@@ -26,11 +30,11 @@ function formattedDateTime(value: string) {
   }).format(new Date(value));
 }
 
-function wasUpdated(report: Report) {
-  return new Date(report.updatedAt).getTime() > new Date(report.createdAt).getTime();
+function phoneLink(phone: string) {
+  return phone.replace(/[^\d+]/g, '');
 }
 
-export default function ReportList({ reports, loading, error, search, type, view, onSearch, onType, onView, onEdit, onDelete }: Props) {
+export default function ReportList({ reports, loading, error, search, type, dateFrom, dateTo, view, onSearch, onType, onDateFrom, onDateTo, onView, onEdit, onDelete }: Props) {
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
@@ -52,10 +56,15 @@ export default function ReportList({ reports, loading, error, search, type, view
       <div className="toolbar">
         <label className="search-box">
           <Search size={17} />
-          <input ref={searchRef} value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search items…" aria-label="Search items" />
+          <input ref={searchRef} value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search names, details, location, date…" aria-label="Search reports" />
           <kbd>/</kbd>
           {search && <button className="clear-search" type="button" onClick={() => onSearch('')} aria-label="Clear search">×</button>}
         </label>
+        <div className="date-filter-row">
+          <label>From <input type="date" value={dateFrom} max={dateTo || new Date().toISOString().slice(0, 10)} onChange={(event) => onDateFrom(event.target.value)} aria-label="Filter from date" /></label>
+          <label>To <input type="date" value={dateTo} min={dateFrom || undefined} max={new Date().toISOString().slice(0, 10)} onChange={(event) => onDateTo(event.target.value)} aria-label="Filter to date" /></label>
+          {(dateFrom || dateTo) && <button type="button" className="clear-date-filter" onClick={() => { onDateFrom(''); onDateTo(''); }}>Clear dates</button>}
+        </div>
         <div className="toolbar-bottom">
           <div className="filter-tabs" aria-label="Filter reports">
             {(['all', 'lost', 'found'] as const).map((filter) => (
@@ -74,8 +83,8 @@ export default function ReportList({ reports, loading, error, search, type, view
       ) : reports.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon"><Search size={22} /></div>
-          <h3>{search || type !== 'all' ? 'No matching reports' : 'A little too quiet here'}</h3>
-          <p>{search || type !== 'all' ? 'Try another search or filter, or be the first to post.' : 'No reports yet. If something is missing, let the community know.'}</p>
+          <h3>{search || type !== 'all' || dateFrom || dateTo ? 'No matching reports' : 'A little too quiet here'}</h3>
+          <p>{search || type !== 'all' || dateFrom || dateTo ? 'Try another search or filter, or be the first to post.' : 'No reports yet. If something is missing, let the community know.'}</p>
         </div>
       ) : view === 'cards' ? (
         <div className="report-grid">
@@ -84,18 +93,24 @@ export default function ReportList({ reports, loading, error, search, type, view
             <h3>{report.itemName}</h3>
             <p className="card-description">{report.description}</p>
             <div className="card-meta"><span><MapPin size={14} />{report.location}</span><span><CalendarDays size={14} />{formattedDateTime(report.date)}</span></div>
-            {wasUpdated(report) && <p className="updated-label">Updated {formattedDateTime(report.updatedAt)}</p>}
+            <div className="report-contact">{report.contactPhone
+              ? <a className="contact-link" href={`tel:${phoneLink(report.contactPhone)}`} aria-label={`Call reporter at ${report.contactPhone}`}><Phone size={13} />Call reporter</a>
+              : <span>No phone shared</span>}</div>
+            <p className="updated-label">Updated {formattedDateTime(report.updatedAt)}</p>
           </article>)}
         </div>
       ) : (
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Item</th><th>Status</th><th>Location</th><th>Date &amp; time</th><th>Last updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th>Item</th><th>Status</th><th>Location</th><th>Date &amp; time</th><th>Contact</th><th>Last updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{reports.map((report) => <tr key={report._id}>
               <td><strong>{report.itemName}</strong><small>{report.description}</small></td>
               <td><span className={`status-badge ${report.reportType}`}><i />{report.reportType === 'lost' ? 'Lost' : 'Found'}</span></td>
               <td>{report.location}</td><td>{formattedDateTime(report.date)}</td>
-              <td>{wasUpdated(report) ? formattedDateTime(report.updatedAt) : '—'}</td>
+              <td>{report.contactPhone
+                ? <a className="contact-link" href={`tel:${phoneLink(report.contactPhone)}`} aria-label={`Call reporter at ${report.contactPhone}`}><Phone size={13} />Call</a>
+                : '—'}</td>
+              <td>{formattedDateTime(report.updatedAt)}</td>
               <td><div className="card-actions"><button className="edit-button" onClick={() => onEdit(report)} aria-label={`Edit ${report.itemName}`} title="Edit report"><Pencil size={15} /></button><button className="delete-button" onClick={() => onDelete(report)} aria-label={`Delete ${report.itemName}`} title="Remove report"><Trash2 size={16} /></button></div></td>
             </tr>)}</tbody>
           </table>

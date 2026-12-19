@@ -11,6 +11,10 @@ const formSchema = z.object({
     .min(1, 'Choose when it was lost or found.')
     .refine((value) => !Number.isNaN(new Date(value).getTime()), 'Choose a valid date and time.')
     .refine((value) => new Date(value).getTime() <= Date.now(), 'Date and time cannot be in the future.'),
+  contactPhone: z.union([
+    z.literal(''),
+    z.string().trim().max(25).regex(/^\+?[0-9][0-9\s()-]{6,23}$/, 'Enter a valid phone number.'),
+  ]).optional().transform((value) => value || undefined),
   description: z.string().trim().min(5, 'Add a little more detail (at least 5 characters).').max(500, 'Keep the description under 500 characters.'),
 });
 
@@ -27,12 +31,12 @@ function toLocalDateTime(value: string | Date = new Date()) {
 }
 
 function emptyValues(): ReportInput {
-  return { itemName: '', reportType: 'lost', location: '', date: toLocalDateTime(), description: '' };
+  return { itemName: '', reportType: 'lost', location: '', date: toLocalDateTime(), contactPhone: '', description: '' };
 }
 
 export default function ReportForm({ initialReport, onSubmit, onCancel }: Props) {
   const [values, setValues] = useState<ReportInput>(() => initialReport
-    ? { ...initialReport, date: toLocalDateTime(initialReport.date) }
+    ? { ...initialReport, contactPhone: initialReport.contactPhone ?? '', date: toLocalDateTime(initialReport.date) }
     : emptyValues());
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -98,6 +102,11 @@ export default function ReportForm({ initialReport, onSubmit, onCancel }: Props)
             {errors.date && <small className="field-error">{errors.date}</small>}
           </label>
         </div>
+        <label className="field">
+          <span>Phone number <em>Optional · visible to anyone on the board</em></span>
+          <input type="tel" value={values.contactPhone ?? ''} onChange={(event) => update('contactPhone', event.target.value)} placeholder="+1 (555) 123-4567" maxLength={25} aria-invalid={Boolean(errors.contactPhone)} />
+          {errors.contactPhone && <small className="field-error">{errors.contactPhone}</small>}
+        </label>
         <label className="field">
           <span>Description <em>Color, brand, or other identifying details</em></span>
           <textarea value={values.description} onChange={(event) => update('description', event.target.value)} placeholder="Add a few details that might help identify it..." rows={3} maxLength={500} aria-invalid={Boolean(errors.description)} />
